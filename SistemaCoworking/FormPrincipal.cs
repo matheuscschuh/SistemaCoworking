@@ -27,26 +27,49 @@ namespace SistemaCoworking
         {
             if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
                 return;
+
+            if (string.IsNullOrWhiteSpace(txtNome.Text))
+            {
+                MessageBox.Show("Informe o nome da sala.");
+                return;
+            }
+
+            if (!int.TryParse(txtCapacidade.Text, out int capacidade) || capacidade <= 0)
+            {
+                MessageBox.Show("Informe uma capacidade válida.");
+                return;
+            }
+
             try
             {
                 Conexao conexao = new Conexao();
-                var conn = conexao.Conectar();
 
-                string sql = "INSERT INTO sala (nome, capacidade) VALUES (@nome, @capacidade)";
+                using (var conn = conexao.Conectar())
+                {
+                    string sql = "INSERT INTO sala (nome, capacidade) VALUES (@nome, @capacidade)";
 
-                NpgsqlCommand cmd = new NpgsqlCommand(sql, conn);
-                cmd.Parameters.AddWithValue("@nome", txtNome.Text);
-                cmd.Parameters.AddWithValue("@capacidade", int.Parse(txtCapacidade.Text));
+                    using (var cmd = new NpgsqlCommand(sql, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@nome", txtNome.Text.Trim());
+                        cmd.Parameters.AddWithValue("@capacidade", capacidade);
 
-                cmd.ExecuteNonQuery();
+                        cmd.ExecuteNonQuery();
+                    }
+                }
 
                 MessageBox.Show("Sala cadastrada com sucesso!");
 
-                conn.Close();
+                txtNome.Clear();
+                txtCapacidade.Clear();
+                txtNome.Focus();
+            }
+            catch (PostgresException ex)
+            {
+                MessageBox.Show("Erro no banco: " + ex.Message);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erro: " + ex.Message);
+                MessageBox.Show("Erro inesperado: " + ex.Message);
             }
         }
 
@@ -54,6 +77,14 @@ namespace SistemaCoworking
         {
             FormAgendamento form = new FormAgendamento();
             form.Show();
+        }
+
+        private void agendamentoToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using (FormAgendamento tela = new FormAgendamento())
+            {
+                tela.ShowDialog();
+            }
         }
 
         private void label4_Click(object sender, EventArgs e)
@@ -74,16 +105,6 @@ namespace SistemaCoworking
         private void toolStripComboBox1_Click(object sender, EventArgs e)
         {
 
-        }
-
-   
-
-       
-
-        private void agendamentoToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            FormAgendamento tela = new FormAgendamento();
-            tela.ShowDialog();
         }
     }
 
